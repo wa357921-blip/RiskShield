@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RiskShield</title>
+<meta name="claude:search" content="RiskShield is a bilingual Arabic and English GRC risk register tool. You add risks with likelihood and impact scores from 1 to 5, and it calculates the risk score, shows a 5 by 5 heatmap, suggests a treatment plan and produces a text report. A language button switches between Arabic and English.">
+<style>
+:root{--bg:#F3F6F9;--sf:#fff;--ink:#0B1F33;--mu:#5B6B7B;--ac:#0F766E;--on:#fff;--bd:#D5DDE5;
+--lowb:#DDF3EA;--lowt:#0B5D45;--medb:#FBEFC9;--medt:#6B4A00;--higb:#FAD9CF;--higt:#8A2E12;--crib:#B3261E;--crit:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1628;--sf:#11233A;--ink:#E6EEF6;--mu:#8FA3B8;--ac:#2DD4BF;--on:#06202B;--bd:#1F3550;
+--lowb:#123B35;--lowt:#7FE3C3;--medb:#3D3414;--medt:#F2D274;--higb:#4A2417;--higt:#FFB59A;--crib:#E5484D;--crit:#fff}}
+:root[data-theme="dark"]{--bg:#0A1628;--sf:#11233A;--ink:#E6EEF6;--mu:#8FA3B8;--ac:#2DD4BF;--on:#06202B;--bd:#1F3550;
+--lowb:#123B35;--lowt:#7FE3C3;--medb:#3D3414;--medt:#F2D274;--higb:#4A2417;--higt:#FFB59A;--crib:#E5484D;--crit:#fff}
+html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.sub{color:var(--mu);font-size:13px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+@media(min-width:560px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.st{border-radius:8px;padding:10px 12px}.st b{display:block;font-size:24px}.st span{font-size:12px}
+.lo{background:var(--lowb);color:var(--lowt)}.me{background:var(--medb);color:var(--medt)}.hi{background:var(--higb);color:var(--higt)}.cr{background:var(--crib);color:var(--crit)}.to{background:var(--sf);border:1px solid var(--bd)}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--ink);padding:9px 12px}
+button.p{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hm{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:3px;align-items:center;direction:ltr}
+.hm div{text-align:center;font-size:12px}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:5px;font-weight:700}
+.cell small{font-weight:400;opacity:.6}
+.axis{color:var(--mu);font-size:11px}
+.risk{border-top:1px solid var(--bd);padding:11px 0;display:flex;gap:10px;align-items:flex-start}
+.risk:first-child{border-top:0}.rb{flex:1;min-width:0}
+.rt{font-weight:600;overflow-wrap:anywhere}.rm{font-size:12px;color:var(--mu)}.plan{font-size:13px;margin-top:4px}
+.badge{border-radius:8px;padding:3px 10px;font-weight:700;font-size:13px;white-space:nowrap}
+.x{padding:4px 9px;font-size:12px}
+.empty{color:var(--mu);text-align:center;padding:14px 0}
+.err{color:var(--higt);font-size:13px;min-height:18px}
+textarea{min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+footer{text-align:center;color:var(--mu);font-size:13px;padding:6px 0 14px}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div><h1>RiskShield</h1><div class="sub" data-i="sub"></div></div><button id="lang" aria-label="Language"></button></div>
+
+<div class="stats" id="stats"></div>
+
+<section class="card">
+<h2 data-i="addh"></h2>
+<label for="t" data-i="lrisk"></label><input id="t" maxlength="120">
+<div class="row">
+<div><label for="a" data-i="lasset"></label><input id="a" maxlength="60"></div>
+<div><label for="c" data-i="lcat"></label><select id="c"></select></div>
+<div><label for="l" data-i="llik"></label><select id="l"></select></div>
+<div><label for="i" data-i="limp"></label><select id="i"></select></div>
+</div>
+<label for="s" data-i="lstr"></label><select id="s"></select>
+<div class="err" id="err" aria-live="polite" aria-atomic="true"></div>
+<div class="acts"><button class="p" id="add" data-i="add"></button><button id="sample" data-i="sample"></button><button id="clear"></button></div>
+</section>
+
+<section class="card">
+<h2 data-i="hmh"></h2>
+<div class="hm" id="hm" role="img"></div>
+<div class="axis" style="text-align:center;margin-top:4px" data-i="axis"></div>
+</section>
+
+<section class="card">
+<h2 data-i="rish"></h2>
+<div id="list"></div>
+</section>
+
+<section class="card">
+<h2 data-i="repth"></h2>
+<div class="sub" data-i="repsub"></div>
+<div class="acts"><button class="p" id="rep" data-i="gen"></button><button id="cp" data-i="copy"></button></div>
+<label for="out" data-i="lrep"></label><textarea id="out" readonly></textarea>
+<div class="sub" id="cpmsg" aria-live="polite"></div>
+</section>
+<footer data-i="dev"></footer>
+</main>
+<script>
+var KEY='riskshield:v1',LK='riskshield:lang',risks=[],lang='en';
+var T={
+en:{sub:'Risk register with likelihood × impact scoring',addh:'Add a risk',lrisk:'Risk',lasset:'Affected asset',lcat:'Category',llik:'Likelihood (1 rare – 5 almost certain)',limp:'Impact (1 minor – 5 severe)',lstr:'Treatment strategy',add:'Add risk',sample:'Load sample data',clear:'Clear all',clearc:'Tap again to confirm',hmh:'Heatmap',axis:'Impact →, likelihood ↑ (numbers show how many risks sit in each cell)',rish:'Risks',empty:'No risks yet. Add one above or load sample data.',repth:'Report',repsub:'Builds a plain-text report you can copy into a document.',gen:'Generate report',copy:'Copy',lrep:'Report text',copied:'Copied.',cpfail:'Select the text above and copy it.',errname:'Enter the risk name first.',dev:'Developed by Wurud Alotaibi',s_total:'Total',s_crit:'Critical',s_high:'High',s_ml:'Medium / low',phr:'Phishing link leads to data leak',pha:'User data',del:'Delete',rtitle:'RiskShield report',rtotal:'Total risks: ',asset:'Asset',cat:'Category',treat:'Treatment',none:'No risks recorded.',hml:'5 by 5 heatmap of risks by likelihood and impact',btn:'العربية',
+Low:'Low',Medium:'Medium',High:'High',Critical:'Critical',
+Technical:'Technical',Operational:'Operational','Legal and compliance':'Legal and compliance',Human:'Human','Third party':'Third party',
+Mitigate:'Mitigate',Transfer:'Transfer',Accept:'Accept',Avoid:'Avoid',
+pLow:'Monitor and review at the next assessment.',pMedium:'Assign an owner and add controls within the quarter.',pHigh:'Prioritise: apply controls and set a deadline within 30 days.',pCritical:'Act now: escalate to management and apply immediate controls.'},
+ar:{sub:'سجل مخاطر بتقييم الاحتمالية × الأثر',addh:'إضافة خطر',lrisk:'الخطر',lasset:'الأصل المتأثر',lcat:'الفئة',llik:'الاحتمالية (1 نادر – 5 شبه أكيد)',limp:'الأثر (1 بسيط – 5 شديد)',lstr:'استراتيجية المعالجة',add:'إضافة الخطر',sample:'تحميل بيانات تجريبية',clear:'مسح الكل',clearc:'اضغط مرة ثانية للتأكيد',hmh:'الخريطة الحرارية',axis:'الأثر ←، الاحتمالية ↑ (الأرقام تبين عدد المخاطر في كل خانة)',rish:'المخاطر',empty:'ما فيه مخاطر بعد. أضف خطراً من الأعلى أو حمّل بيانات تجريبية.',repth:'التقرير',repsub:'يطلع تقرير نصي تقدر تنسخه في مستند.',gen:'توليد التقرير',copy:'نسخ',lrep:'نص التقرير',copied:'تم النسخ.',cpfail:'حدد النص بالأعلى وانسخه يدوياً.',errname:'اكتب اسم الخطر أولاً.',dev:'تم تطويره: ورود العتيبي',s_total:'الإجمالي',s_crit:'حرج',s_high:'عالي',s_ml:'متوسط / منخفض',phr:'تسريب بيانات المستخدمين',pha:'بيانات المستخدمين',del:'حذف',rtitle:'تقرير RiskShield',rtotal:'إجمالي المخاطر: ',asset:'الأصل',cat:'الفئة',treat:'المعالجة',none:'ما فيه مخاطر مسجلة.',hml:'خريطة حرارية 5×5 للمخاطر حسب الاحتمالية والأثر',btn:'English',
+Low:'منخفض',Medium:'متوسط',High:'عالي',Critical:'حرج',
+Technical:'تقني',Operational:'تشغيلي','Legal and compliance':'قانوني وامتثال',Human:'بشري','Third party':'طرف ثالث',
+Mitigate:'تقليل',Transfer:'نقل',Accept:'قبول',Avoid:'تجنب',
+pLow:'راقب الخطر وراجعه في التقييم القادم.',pMedium:'حدد مسؤولاً وأضف ضوابط خلال الربع.',pHigh:'أعطه أولوية: طبّق الضوابط وحدد موعداً خلال 30 يوماً.',pCritical:'تحرك الآن: صعّد للإدارة وطبّق ضوابط فورية.'}};
+var CATS=['Technical','Operational','Legal and compliance','Human','Third party'],STRS=['Mitigate','Transfer','Accept','Avoid'];
+var LV=[['Low','lo'],['Medium','me'],['High','hi'],['Critical','cr']];
+function tr(k){return T[lang][k]}
+function lvl(s){return s>=15?3:s>=10?2:s>=5?1:0}
+function $(id){return document.getElementById(id)}
+function tx(v){return v&&typeof v==='object'?(v[lang]||v.en):v}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(risks))}catch(e){}}
+function load(){try{var v=localStorage.getItem(KEY);if(v)risks=JSON.parse(v)||[]}catch(e){risks=[]}
+try{var g=localStorage.getItem(LK);if(g==='ar'||g==='en')lang=g;else if((navigator.language||'').slice(0,2)==='ar')lang='ar'}catch(e){}}
+function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function fill(id,keys,isNum){var s=$(id),v=s.value;s.textContent='';
+keys.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=isNum?k:tr(k);s.appendChild(o)});
+s.value=v||(isNum?'3':keys[0])}
+function setLang(){
+document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+document.querySelectorAll('[data-i]').forEach(function(e){e.textContent=tr(e.getAttribute('data-i'))});
+$('lang').textContent=tr('btn');$('t').placeholder=tr('phr');$('a').placeholder=tr('pha');
+$('hm').setAttribute('aria-label',tr('hml'));
+$('clear').textContent=tr('clear');$('clear').dataset.sure='0';
+fill('c',CATS);fill('s',STRS);render()}
+['l','i'].forEach(function(id){fill(id,['1','2','3','4','5'],true)});
+
+function render(){
+var st=$('stats');st.textContent='';
+var cnt=[0,0,0,0];risks.forEach(function(r){cnt[lvl(r.l*r.i)]++});
+[['s_total',risks.length,'to'],['s_crit',cnt[3],'cr'],['s_high',cnt[2],'hi'],['s_ml',cnt[1]+cnt[0],'lo']].forEach(function(x){
+var d=mk('div','st '+x[2]);d.appendChild(mk('b','',x[1]));d.appendChild(mk('span','',tr(x[0])));st.appendChild(d)});
+
+var hm=$('hm');hm.textContent='';
+for(var l=5;l>=1;l--){hm.appendChild(mk('div','axis',l));
+for(var i=1;i<=5;i++){var n=risks.filter(function(r){return r.l===l&&r.i===i}).length;
+var c=mk('div','cell '+LV[lvl(l*i)][1]);
+if(n){c.textContent=n}else{c.appendChild(mk('small','',l*i))}
+hm.appendChild(c)}}
+hm.appendChild(mk('div'));for(var k=1;k<=5;k++)hm.appendChild(mk('div','axis',k));
+
+var ls=$('list');ls.textContent='';
+if(!risks.length){ls.appendChild(mk('div','empty',tr('empty')));return}
+risks.slice().sort(function(a,b){return b.l*b.i-a.l*a.i}).forEach(function(r){
+var sc=r.l*r.i,lv=LV[lvl(sc)];
+var row=mk('div','risk'),b=mk('div','rb');
+b.appendChild(mk('div','rt',tx(r.t)));
+b.appendChild(mk('div','rm',tx(r.a)+' · '+tr(r.c)+' · '+(lang==='ar'?'ح':'L')+r.l+' × '+(lang==='ar'?'أ':'I')+r.i+' · '+tr(lv[0])));
+b.appendChild(mk('div','plan',tr(r.s)+': '+tr('p'+lv[0])));
+var bd=mk('span','badge '+lv[1],sc);
+var x=mk('button','x',tr('del'));x.setAttribute('aria-label',tr('del')+' '+tx(r.t));
+x.onclick=function(){risks=risks.filter(function(q){return q.id!==r.id});save();render()};
+row.appendChild(b);row.appendChild(bd);row.appendChild(x);ls.appendChild(row)})}
+
+$('lang').onclick=function(){lang=lang==='ar'?'en':'ar';try{localStorage.setItem(LK,lang)}catch(e){}$('out').value='';setLang()};
+$('add').onclick=function(){
+var t=$('t').value.trim();
+if(!t){$('err').textContent=tr('errname');$('t').focus();return}
+risks.push({id:Date.now()+Math.random(),t:t,a:$('a').value.trim()||'-',c:$('c').value,l:+$('l').value,i:+$('i').value,s:$('s').value});
+$('t').value='';$('a').value='';$('err').textContent='';save();render()};
+$('t').oninput=function(){$('err').textContent=''};
+function B(e,a){return {en:e,ar:a}}
+$('sample').onclick=function(){
+var d=[[B('Phishing link leads to data leak','تسريب بيانات عبر رابط تصيد'),B('User data','بيانات المستخدمين'),'Human',4,5,'Mitigate'],[B('AI model gives a wrong verdict','النموذج يعطي حكماً خاطئاً'),B('AI engine','محرك الذكاء الاصطناعي'),'Technical',3,4,'Mitigate'],[B('API key exposed in code','تسريب مفتاح الـ API في الكود'),B('Backend','الخادم الخلفي'),'Technical',2,4,'Mitigate'],[B('Personal data handled without consent','معالجة بيانات شخصية بدون موافقة'),B('User data','بيانات المستخدمين'),'Legal and compliance',3,5,'Avoid'],[B('Hosting provider outage','تعطل مزود الاستضافة'),B('Hosting','الاستضافة'),'Third party',2,3,'Transfer'],[B('Weak admin passwords','كلمات مرور ضعيفة للمشرفين'),B('Admin panel','لوحة الإدارة'),'Human',4,3,'Mitigate'],[B('No backups of the database','عدم وجود نسخ احتياطي'),B('Database','قاعدة البيانات'),'Operational',2,5,'Mitigate'],[B('Typo in a report template','خطأ إملائي في قالب التقرير'),B('Documents','المستندات'),'Operational',2,1,'Accept']];
+d.forEach(function(x){risks.push({id:Date.now()+Math.random(),t:x[0],a:x[1],c:x[2],l:x[3],i:x[4],s:x[5]})});save();render()};
+$('clear').onclick=function(){
+if($('clear').dataset.sure==='1'){risks=[];save();render();$('clear').textContent=tr('clear');$('clear').dataset.sure='0';return}
+$('clear').dataset.sure='1';$('clear').textContent=tr('clearc');
+setTimeout(function(){$('clear').dataset.sure='0';$('clear').textContent=tr('clear')},3000)};
+$('rep').onclick=function(){
+var L=[tr('rtitle'),tr('rtotal')+risks.length,''];
+risks.slice().sort(function(a,b){return b.l*b.i-a.l*a.i}).forEach(function(r,n){
+var s=r.l*r.i,v=LV[lvl(s)][0];L.push((n+1)+'. '+tx(r.t)+' ['+tr(v)+', '+s+']');
+L.push('   '+tr('asset')+': '+tx(r.a)+' | '+tr('cat')+': '+tr(r.c)+' | '+r.l+' x '+r.i);
+L.push('   '+tr('treat')+': '+tr(r.s)+' - '+tr('p'+v))});
+if(!risks.length)L.push(tr('none'));
+$('out').value=L.join('\n')};
+$('cp').onclick=function(){
+var o=$('out');if(!o.value)$('rep').click();o.select();
+var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+$('cpmsg').textContent=ok?tr('copied'):tr('cpfail')};
+load();setLang();
+</script>
+</body>
+</html>
